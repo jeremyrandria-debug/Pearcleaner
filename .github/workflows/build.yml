@@ -15,11 +15,13 @@ jobs:
       - name: Build (Release, unsigned)
         run: |
           set -o pipefail
+          MODULE_FLAGS="-Xcc -fmodule-map-file=${GITHUB_WORKSPACE}/Pearcleaner/Logic/AppsUpdater/PrivateFrameworks/CommerceKit/module.modulemap -Xcc -fmodule-map-file=${GITHUB_WORKSPACE}/Pearcleaner/Logic/AppsUpdater/PrivateFrameworks/StoreFoundation/module.modulemap"
           xcodebuild -project Pearcleaner.xcodeproj \
             -scheme "Pearcleaner Release" \
             -configuration Release \
             -derivedDataPath build/DD \
             CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            OTHER_SWIFT_FLAGS="$MODULE_FLAGS" \
             -destination "generic/platform=macOS" build | tail -30
       - name: Locate app bundle
         run: |
