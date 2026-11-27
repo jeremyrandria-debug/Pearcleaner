@@ -548,8 +548,16 @@ public struct SimpleButtonStyleFlipped: ButtonStyle {
 @ViewBuilder
 func backgroundView(color: Color, glass: Bool = false) -> some View {
     if glass {
-        GlassEffect(material: .sidebar, blendingMode: .behindWindow)
-            .edgesIgnoringSafeArea(.all)
+        if #available(macOS 26.0, *) {
+            // Liquid Glass: on macOS 26+ pierce the solid window paint with a
+            // behind-window blur so the glass effect composites against the desktop
+            // instead of the solid primaryBG (see PR #580 / issue #577).
+            GlassEffect(material: .underWindowBackground, blendingMode: .behindWindow)
+                .edgesIgnoringSafeArea(.all)
+        } else {
+            GlassEffect(material: .sidebar, blendingMode: .behindWindow)
+                .edgesIgnoringSafeArea(.all)
+        }
     } else {
         color.edgesIgnoringSafeArea(.all)
     }
@@ -648,8 +656,14 @@ struct ifGlassAvailableMain: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
-            content
-                .glassEffect(glassEffect == "Regular" ? .regular : .clear, in: .rect(cornerRadius: 20))
+            if glassEffect == "Regular" {
+                content
+                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            } else {
+                content
+                    .background(GlassEffect(material: .sidebar, blendingMode: .behindWindow))
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
+            }
         }
         else {
             content
@@ -676,14 +690,23 @@ struct ifGlassAvailableSidebar: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
-            content
-                .background(.ultraThinMaterial.opacity(glassEffect == "Regular" ? 0 : 0.7))
-                .glassEffect(glassEffect == "Regular" ? .regular : .clear, in: .rect(cornerRadius: 20))
-                .clipShape(RoundedRectangle(cornerRadius: 20))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 20)
-                        .strokeBorder(ThemeColors.shared(for: colorScheme).primaryText.opacity(0.2), lineWidth: colorScheme == .light ? 1 : 0)
-                }
+            if glassEffect == "Regular" {
+                content
+                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20)
+                            .strokeBorder(ThemeColors.shared(for: colorScheme).primaryText.opacity(0.2), lineWidth: colorScheme == .light ? 1 : 0)
+                    }
+            } else {
+                content
+                    .background(GlassEffect(material: .sidebar, blendingMode: .behindWindow))
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20)
+                            .strokeBorder(ThemeColors.shared(for: colorScheme).primaryText.opacity(0.2), lineWidth: colorScheme == .light ? 1 : 0)
+                    }
+            }
         }
         else {
             content

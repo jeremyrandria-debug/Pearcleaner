@@ -1,0 +1,49 @@
+name: Build PeachCleaner
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [peachcleaner-build]
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.app 2>/dev/null || sudo xcode-select -s "$(dirname $(dirname $(xcodebuild -find xcodebuild)))"
+      - name: Show environments
+        run: swift --version && xcodebuild -version
+      - name: Build (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project Pearcleaner.xcodeproj \
+            -scheme "Pearcleaner Release" \
+            -configuration Release \
+            -derivedDataPath build/DD \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            -destination "generic/platform=macOS" build | tail -30
+      - name: Locate app bundle
+        run: |
+          APP=$(find build/DD/Build/Products/Release -maxdepth 1 -name "*.app" | head -1)
+          echo "APP_PATH=$APP" >> "$GITHUB_ENV"
+          echo "$APP"
+      - name: Ad-hoc codesign
+        run: |
+          codesign --force --deep --sign - --options runtime "$APP_PATH/Contents/MacOS/"* 2>/dev/null || true
+          codesign --force --sign - "$APP_PATH"
+          codesign --verify --verbose "$APP_PATH" || true
+      - name: Zip app
+        run: |
+          cd "$(dirname "$APP_PATH")"
+          zip -qry "${GITHUB_WORKSPACE}/PeachCleaner.app.zip" "$(basename "$APP_PATH")"
+          cd "${GITHUB_WORKSPACE}"
+          shasum -a 256 PeachCleaner.app.zip | tee PeachCleaner.app.zip.sha256
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PeachCleaner-app
+          path: |
+            PeachCleaner.app.zip
+            PeachCleaner.app.zip.sha256
+          retention-days: 14

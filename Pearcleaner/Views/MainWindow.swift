@@ -22,6 +22,7 @@ struct MainWindow: View {
     @EnvironmentObject var permissionManager: PermissionManagerLocal
     @Environment(\.colorScheme) var colorScheme
     @AppStorage("settings.general.glass") private var glass: Bool = false
+    @AppStorage("settings.general.glassEffect") private var glassEffect: String = "Regular"
     @AppStorage("settings.general.sidebarWidth") private var sidebarWidth: Double = 265
     @AppStorage("settings.interface.animationEnabled") private var animationEnabled: Bool = true
     @AppStorage("settings.tutorial.switchUtilitiesShown") private var tutorialShown: Bool = true
@@ -129,7 +130,7 @@ struct MainWindow: View {
                 .zIndex(100)
 
         }
-        .background(backgroundView(color: ThemeColors.shared(for: colorScheme).primaryBG))
+        .background(backgroundView(color: ThemeColors.shared(for: colorScheme).primaryBG, glass: glass || glassEffect == "Clear"))
         .frame(minWidth: 900, minHeight: 650)
         .handlesExternalEvents(preferring: Set(arrayLiteral: "pear"), allowing: Set(arrayLiteral: "*"))
         .handleFileDrop(

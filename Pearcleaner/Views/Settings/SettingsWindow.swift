@@ -14,6 +14,7 @@ struct SettingsView: View {
     @Environment(\.colorScheme) var colorScheme
     @EnvironmentObject var updater: Updater
     @AppStorage("settings.general.glass") private var glass: Bool = false
+    @AppStorage("settings.general.glassEffect") private var glassEffect: String = "Regular"
     @AppStorage("settings.general.selectedTab") private var selectedTab: CurrentTabView = .general
     @AppStorage("settings.interface.scrollIndicators") private var scrollIndicators: Bool = false
     @State private var showPerms = false
@@ -29,7 +30,7 @@ struct SettingsView: View {
                 .padding(.top)
         }
         .ignoresSafeArea(edges: .top)
-        .background(backgroundView(color: ThemeColors.shared(for: colorScheme).primaryBG))
+        .background(backgroundView(color: ThemeColors.shared(for: colorScheme).primaryBG, glass: glass || glassEffect == "Clear"))
         .toolbarBackground(.hidden, for: .windowToolbar)
         .onAppear {
             // Force toolbar refresh by toggling state
